@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Teaser Board" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Teaser Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0E2B1C;
+    --panel: #163C27;
+    --line: rgba(255,255,255,0.08);
+    --chalk: #F5F7F2;
+    --chalk-dim: #A9C2AE;
+    --muted: #6E8A78;
+    --gold: #D4AF37;
+    --gold-bg: rgba(212,175,55,0.15);
+    --gold-border: rgba(212,175,55,0.4);
+    --danger: #C1440E;
+    --caution: #E07A5F;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--chalk);
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    min-height: 100vh;
+  }
+  .oswald { font-family: 'Oswald', sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px 20px; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+  .subtitle { color: var(--chalk-dim); font-size: 14px; margin: 4px 0 20px; }
+  .row { display: flex; align-items: center; justify-content: space-between; }
+  .save-state { font-size: 11px; color: var(--gold); min-width: 60px; text-align: right; }
+  .weeks { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; }
+  .week-btn, .add-week-btn {
+    font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 500;
+    padding: 9px 16px; border-radius: 3px; white-space: nowrap; border: 1px solid var(--line);
+    background: var(--panel); color: var(--chalk); cursor: pointer;
+  }
+  .week-btn.active { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+  .add-week-btn { background: transparent; border-style: dashed; border-color: rgba(255,255,255,0.25); color: var(--chalk-dim); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 14px 16px; margin-bottom: 18px; }
+  .panel-row { display: flex; align-items: center; justify-content: space-between; }
+  .teaser-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .teaser-opt {
+    font-family: 'Oswald', sans-serif; font-size: 14px; padding: 6px 12px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,0.15); background: transparent; color: var(--chalk); cursor: pointer;
+  }
+  .teaser-opt.active { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  @media (min-width: 480px) { .field-row.four { grid-template-columns: 1fr 1fr 1fr auto; } }
+  input[type=text], input[type=number] {
+    font-family: 'Oswald', sans-serif; font-size: 14px; letter-spacing: 0.02em;
+    background: var(--bg); color: var(--chalk); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 3px; padding: 9px 10px; width: 100%;
+  }
+  input::placeholder { color: var(--muted); }
+  textarea {
+    width: 100%; background: var(--bg); color: var(--chalk); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 3px; padding: 9px 10px; font-size: 14px; font-family: 'Inter', sans-serif; resize: vertical;
+  }
+  button.gold {
+    font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 500; padding: 9px 14px;
+    border-radius: 3px; border: none; background: var(--gold); color: var(--bg); cursor: pointer;
+  }
+  button.ghost {
+    font-family: 'Oswald', sans-serif; font-size: 13px; padding: 7px 12px; border-radius: 3px;
+    border: 1px solid var(--gold-border); background: transparent; color: var(--gold); cursor: pointer;
+  }
+  .error { color: var(--caution); font-size: 12px; margin-top: 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .toggle-row { background: transparent; border: none; color: var(--chalk-dim); font-family: 'Oswald', sans-serif;
+    font-size: 14px; display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: pointer; padding: 0; }
+  .strategy-row { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; gap: 10px; }
+  .strategy-note { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .action-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .game-card { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 14px; margin-bottom: 10px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .side-btn { text-align: left; border-radius: 3px; padding: 12px; border: 1px solid rgba(255,255,255,0.1); background: transparent; cursor: pointer; color: var(--chalk); }
+  .side-btn.right { text-align: right; }
+  .side-btn.picked { background: var(--gold-bg); border-color: var(--gold); }
+  .side-team { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 500; }
+  .side-line { font-size: 12px; color: var(--chalk-dim); margin-top: 2px; }
+  .side-teased { font-family: 'Oswald', sans-serif; font-size: 14px; margin-top: 4px; }
+  .side-badge { font-size: 11px; margin-top: 4px; }
+  .yard-divider { height: 1px; margin: 12px 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 8px, transparent 8px, transparent 16px); }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .conditions-toggle { background: none; border: none; color: var(--chalk-dim); font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); display: inline-block; }
+  .remove-btn { background: none; border: none; color: var(--danger); font-size: 12px; cursor: pointer; padding: 0; }
+  .notes-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+  @media (min-width: 480px) { .notes-grid { grid-template-columns: 1fr 1fr; } }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; border: 1px dashed rgba(255,255,255,0.15); border-radius: 3px; }
+  .summary-title { font-family: 'Oswald', sans-serif; font-size: 18px; }
+  .over-flag { font-size: 12px; color: var(--caution); margin-left: 8px; }
+  .install-banner { background: var(--gold-bg); border: 1px solid var(--gold-border); border-radius: 3px; padding: 12px 14px; margin-bottom: 18px; font-size: 13px; color: var(--chalk); display: none; }
+  .install-banner.show { display: block; }
+  .install-banner b { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="install-banner" class="install-banner">
+    <b>Tip:</b> Tap the Share icon in Safari, then <b>"Add to Home Screen"</b> to install this as an app on your iPad.
+  </div>
+
+  <div class="row">
+    <h1 class="oswald">Teaser Board</h1>
+    <span class="save-state" id="save-state"></span>
+  </div>
+  <p class="subtitle">Build your teaser one week at a time. Pick a side, watch the line move.</p>
+
+  <div class="weeks" id="weeks"></div>
+
+  <div class="panel">
+    <div class="panel-row">
+      <span style="color: var(--chalk-dim); font-size: 14px;">Teaser size</span>
+      <div class="teaser-opts" id="teaser-opts"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="field-row four">
+      <input type="text" id="in-away" placeholder="Away (UTEP)" />
+      <input type="text" id="in-home" placeholder="Home (OU)" />
+      <input type="text" inputmode="decimal" id="in-spread" placeholder="Home spread (-10)" />
+      <button class="gold" onclick="addGame()">Add game</button>
+    </div>
+    <p class="error" id="add-error"></p>
+    <p class="hint">Home spread: negative means the home team is favored (e.g. −10 = home favored by 10).</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-row" style="margin-bottom: 0;">
+      <button class="toggle-row" id="paste-toggle" onclick="togglePaste()">
+        <span>Paste in a schedule</span><span id="paste-caret">+</span>
+      </button>
+      <button class="ghost" onclick="loadSeedSchedule()">Load Week 1 schedule</button>
+    </div>
+    <div id="paste-body" style="display:none; margin-top: 10px;">
+      <textarea id="paste-text" rows="6" placeholder="UTEP&#10;@&#10;10 OU&#10;..."></textarea>
+      <div class="panel-row" style="margin-top: 8px;">
+        <p class="hint" style="margin: 0;">Games come in without a line — set each spread after importing.</p>
+        <button class="gold" onclick="importGames()">Import games</button>
+      </div>
+      <p class="error" id="paste-error"></p>
+    </div>
+  </div>
+
+  <div id="strategy-row-wrap"></div>
+  <div id="games-list"></div>
+  <div id="summary"></div>
+</div>
+
+<script>
+  // ---------- storage ----------
+  const LS = window.localStorage;
+  function lsGet(key, fallback) {
+    try { const v = LS.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  }
+  function lsSet(key, value) {
+    try { LS.setItem(key, JSON.stringify(value)); return true; }
+    catch { return false; }
+  }
+
+  // ---------- constants ----------
+  const TEASER_OPTIONS = [6, 6.5, 7, 10, 15];
+  const KEY_NUMBERS = [3, 7];
+  const LEG_WIN_ESTIMATE = { 2: 0.72, 1: 0.6, 0: 0.5 };
+  const SEED_MATCHUPS = [
+    { away: "UTEP", home: "OU", spread: -41.5 },
+    { away: "MIA", home: "STAN", spread: 23.5 },
+    { away: "FRES", home: "USC", spread: null },
+    { away: "UNT", home: "IU", spread: -40.5 },
+    { away: "ECU", home: "ALA", spread: null },
+    { away: "ORST", home: "HOU", spread: null },
+    { away: "BALL", home: "OSU", spread: -50.5 },
+    { away: "TNST", home: "UGA", spread: null },
+    { away: "BAY", home: "AUB", spread: -7 },
+    { away: "TULN", home: "DUKE", spread: null },
+    { away: "FUR", home: "TENN", spread: null },
+    { away: "MRSH", home: "PSU", spread: null },
+    { away: "TXST", home: "TEX", spread: -30.5 },
+    { away: "BOIS", home: "ORE", spread: -24.5 },
+    { away: "NIU", home: "IOWA", spread: null },
+    { away: "MOST", home: "TA&M", spread: null },
+    { away: "ACU", home: "TTU", spread: null },
+    { away: "CLEM", home: "LSU", spread: -10.5 },
+    { away: "WMU", home: "MICH", spread: null },
+    { away: "UCLA", home: "CAL", spread: -1.5 },
+    { away: "WSU", home: "WASH", spread: null },
+    { away: "WIS", home: "ND", spread: -20.5 },
+    { away: "LOU", home: "MISS", spread: -6.5 },
+    { away: "SMU", home: "FSU", spread: 2.5 },
+    { away: "FAMU", home: "MIA", spread: null },
+  ];
+
+  // ---------- state ----------
+  let weekIds = lsGet("teaser-weeks-index", []);
+  let currentWeekId = null;
+  let teaserPoints = 6;
+  let games = [];
+  let notesOpen = {};
+  let spreadDrafts = {};
+  let pasteOpen = false;
+
+  function newId() { return Date.now() + "-" + Math.random().toString(36).slice(2, 7); }
+
+  function loadWeek(id) {
+    return lsGet("teaser-week-" + id, { teaserPoints: 6, games: [] });
+  }
+  function saveCurrentWeek() {
+    showSaveState("saving");
+    lsSet("teaser-week-" + currentWeekId, { teaserPoints, games });
+    setTimeout(() => showSaveState("saved"), 250);
+  }
+  function showSaveState(s) {
+    document.getElementById("save-state").textContent = s === "saving" ? "saving…" : s === "saved" ? "saved" : "";
+  }
+
+  function init() {
+    if (weekIds.length === 0) {
+      weekIds = [1];
+      lsSet("teaser-weeks-index", weekIds);
+      const seedGames = SEED_MATCHUPS.map((p, i) => ({ id: "seed-" + i, away: p.away, home: p.home, spread: p.spread, pick: null }));
+      lsSet("teaser-week-1", { teaserPoints: 6, games: seedGames });
+    }
+    currentWeekId = weekIds[weekIds.length - 1];
+    const wdata = loadWeek(currentWeekId);
+    teaserPoints = wdata.teaserPoints || 6;
+    games = wdata.games || [];
+    renderAll();
+
+    // iOS install banner (only show in Safari, not already installed)
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true;
+    if (isIOS && !isStandalone) {
+      document.getElementById("install-banner").classList.add("show");
+    }
+  }
+
+  function switchWeek(id) {
+    currentWeekId = id;
+    const wdata = loadWeek(id);
+    teaserPoints = wdata.teaserPoints || 6;
+    games = wdata.games || [];
+    renderAll();
+  }
+
+  function addWeek() {
+    const nextId = weekIds.length ? Math.max(...weekIds) + 1 : 1;
+    weekIds = [...weekIds, nextId];
+    lsSet("teaser-weeks-index", weekIds);
+    lsSet("teaser-week-" + nextId, { teaserPoints: 6, games: [] });
+    switchWeek(nextId);
+  }
+
+  function setTeaser(pts) {
+    teaserPoints = pts;
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function fmtLine(n) {
+    if (n === 0) return "PK";
+    return (n > 0 ? "+" : "") + n;
+  }
+  function teasedLine(raw, pts) {
+    return Math.round((raw + pts) * 10) / 10;
+  }
+  function keyNumbersCrossed(raw, teased) {
+    return KEY_NUMBERS.filter((n) => (raw < n && teased > n) || (raw > n && teased < n)).length;
+  }
+  function suggestionLabel(score) {
+    if (score >= 2) return { text: "Strong teaser leg", cls: "gold" };
+    if (score === 1) return { text: "Decent teaser leg", cls: "dim" };
+    return null;
+  }
+
+  function addGame() {
+    const away = document.getElementById("in-away").value.trim().toUpperCase();
+    const home = document.getElementById("in-home").value.trim().toUpperCase();
+    const spreadNum = parseFloat(document.getElementById("in-spread").value);
+    const errEl = document.getElementById("add-error");
+    if (!away || !home) { errEl.textContent = "Enter both teams."; return; }
+    if (Number.isNaN(spreadNum)) { errEl.textContent = "Enter the home team's spread as a number, e.g. -7 or 3.5."; return; }
+    errEl.textContent = "";
+    games.push({ id: newId(), away, home, spread: spreadNum, pick: null });
+    document.getElementById("in-away").value = "";
+    document.getElementById("in-home").value = "";
+    document.getElementById("in-spread").value = "";
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function removeGame(id) {
+    games = games.filter((g) => g.id !== id);
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function pickSide(id, side) {
+    games = games.map((g) => (g.id === id ? { ...g, pick: g.pick === side ? null : side } : g));
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function setSpread(id) {
+    const val = spreadDrafts[id];
+    const num = parseFloat(val);
+    if (Number.isNaN(num)) return;
+    games = games.map((g) => (g.id === id ? { ...g, spread: num } : g));
+    delete spreadDrafts[id];
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function draftSpread(id, val) { spreadDrafts[id] = val; }
+
+  function updateNote(id, field, val) {
+    games = games.map((g) => (g.id === id ? { ...g, [field]: val } : g));
+    saveCurrentWeek();
+  }
+
+  function toggleNotes(id) {
+    notesOpen[id] = !notesOpen[id];
+    renderAll();
+  }
+
+  function togglePaste() {
+    pasteOpen = !pasteOpen;
+    document.getElementById("paste-body").style.display = pasteOpen ? "block" : "none";
+    document.getElementById("paste-caret").textContent = pasteOpen ? "\u2212" : "+";
+  }
+
+  function parseSchedule(text) {
+    const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && l.toUpperCase() !== "OFF");
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i + 1] === "@" && lines[i] && lines[i + 2]) {
+        const away = lines[i].replace(/^\d+\s+/, "").toUpperCase();
+        const home = lines[i + 2].replace(/^\d+\s+/, "").toUpperCase();
+        out.push({ away, home });
+        i += 2;
+      }
+    }
+    return out;
+  }
+
+  function importGames() {
+    const text = document.getElementById("paste-text").value;
+    const parsed = parseSchedule(text);
+    const errEl = document.getElementById("paste-error");
+    if (parsed.length === 0) {
+      errEl.textContent = 'No matchups found. Each game needs a line with just "@" between the two teams.';
+      return;
+    }
+    errEl.textContent = "";
+    parsed.forEach((p) => games.push({ id: newId(), away: p.away, home: p.home, spread: null, pick: null }));
+    document.getElementById("paste-text").value = "";
+    pasteOpen = false;
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function loadSeedSchedule() {
+    SEED_MATCHUPS.forEach((p) => games.push({ id: newId(), away: p.away, home: p.home, spread: p.spread, pick: null }));
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function autoPickStrongLegs() {
+    games = games.map((g) => {
+      if (g.spread == null || g.pick) return g;
+      const aScore = keyNumbersCrossed(-g.spread, teasedLine(-g.spread, teaserPoints));
+      const hScore = keyNumbersCrossed(g.spread, teasedLine(g.spread, teaserPoints));
+      if (aScore >= 2 && aScore > hScore) return { ...g, pick: "away" };
+      if (hScore >= 2 && hScore > aScore) return { ...g, pick: "home" };
+      return g;
+    });
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  function pickBestFour() {
+    const ranked = games
+      .filter((g) => g.spread != null)
+      .map((g) => {
+        const aScore = keyNumbersCrossed(-g.spread, teasedLine(-g.spread, teaserPoints));
+        const hScore = keyNumbersCrossed(g.spread, teasedLine(g.spread, teaserPoints));
+        const best = hScore >= aScore ? "home" : "away";
+        return { id: g.id, best, score: Math.max(aScore, hScore) };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+    const chosen = new Map(ranked.map((r) => [r.id, r.best]));
+    games = games.map((g) => ({ ...g, pick: chosen.get(g.id) || null }));
+    saveCurrentWeek();
+    renderAll();
+  }
+
+  // ---------- render ----------
+  function renderAll() {
+    renderWeeks();
+    renderTeaserOpts();
+    renderStrategyRow();
+    renderGames();
+    renderSummary();
+  }
+
+  function renderWeeks() {
+    const el = document.getElementById("weeks");
+    el.innerHTML = weekIds.map((id) =>
+      `<button class="week-btn oswald ${id === currentWeekId ? "active" : ""}" onclick="switchWeek(${id})">WEEK ${id}</button>`
+    ).join("") + `<button class="add-week-btn oswald" onclick="addWeek()">+ Week</button>`;
+  }
+
+  function renderTeaserOpts() {
+    const el = document.getElementById("teaser-opts");
+    el.innerHTML = TEASER_OPTIONS.map((pts) =>
+      `<button class="teaser-opt oswald ${pts === teaserPoints ? "active" : ""}" onclick="setTeaser(${pts})">${pts} pts</button>`
+    ).join("");
+  }
+
+  function renderStrategyRow() {
+    const el = document.getElementById("strategy-row-wrap");
+    if (games.length === 0) { el.innerHTML = ""; return; }
+    el.innerHTML = `
+      <div class="strategy-row">
+        <p class="strategy-note">"Strong teaser leg" means the line crosses both 3 and 7 — the most common winning margins. It's a known strategy, not a prediction.</p>
+        <div class="action-btns">
+          <button class="gold oswald" style="font-size:12px; padding:7px 10px;" onclick="pickBestFour()">Pick my 4</button>
+          <button class="ghost" onclick="autoPickStrongLegs()">Auto-pick strong legs</button>
+        </div>
+      </div>`;
+  }
+
+  function renderGames() {
+    const el = document.getElementById("games-list");
+    if (games.length === 0) {
+      el.innerHTML = `<div class="empty-state">No games on the board yet. Add one above to get started.</div>`;
+      return;
+    }
+    el.innerHTML = games.map((g) => {
+      if (g.spread == null) {
+        const draft = spreadDrafts[g.id] || "";
+        return `
+        <div class="game-card">
+          <div class="card-footer" style="margin-bottom:10px;">
+            <span class="oswald" style="font-size:16px;">${g.away} @ ${g.home}</span>
+            <button class="remove-btn" onclick="removeGame('${g.id}')">Remove</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" inputmode="decimal" placeholder="${g.home} spread (e.g. -10)" value="${draft}"
+              oninput="draftSpread('${g.id}', this.value)" style="flex:1;" />
+            <button class="gold" onclick="setSpread('${g.id}')">Set line</button>
+          </div>
+        </div>`;
+      }
+      const awayRaw = -g.spread, homeRaw = g.spread;
+      const awayTeased = teasedLine(awayRaw, teaserPoints), homeTeased = teasedLine(homeRaw, teaserPoints);
+      const aBadge = suggestionLabel(keyNumbersCrossed(awayRaw, awayTeased));
+      const hBadge = suggestionLabel(keyNumbersCrossed(homeRaw, homeTeased));
+      const notesShown = !!notesOpen[g.id];
+      const hasNotes = g.weather || g.injuries;
+      return `
+      <div class="game-card">
+        <div class="sides">
+          <button class="side-btn ${g.pick === "away" ? "picked" : ""}" onclick="pickSide('${g.id}','away')">
+            <div class="side-team oswald">${g.away}</div>
+            <div class="side-line">line ${fmtLine(awayRaw)}</div>
+            <div class="side-teased oswald" style="color:${g.pick === "away" ? "var(--gold)" : "var(--chalk)"}">teased ${fmtLine(awayTeased)}</div>
+            ${aBadge ? `<div class="side-badge" style="color:${aBadge.cls === "gold" ? "var(--gold)" : "#8FAE9B"}">${aBadge.text}</div>` : ""}
+          </button>
+          <button class="side-btn right ${g.pick === "home" ? "picked" : ""}" onclick="pickSide('${g.id}','home')">
+            <div class="side-team oswald">${g.home}</div>
+            <div class="side-line">line ${fmtLine(homeRaw)}</div>
+            <div class="side-teased oswald" style="color:${g.pick === "home" ? "var(--gold)" : "var(--chalk)"}">teased ${fmtLine(homeTeased)}</div>
+            ${hBadge ? `<div class="side-badge" style="color:${hBadge.cls === "gold" ? "var(--gold)" : "#8FAE9B"}">${hBadge.text}</div>` : ""}
+          </button>
+        </div>
+        <div class="yard-divider"></div>
+        <div class="card-footer">
+          <button class="conditions-toggle" onclick="toggleNotes('${g.id}')">
+            <span>${g.away} @ ${g.home}</span>
+            ${hasNotes && !notesShown ? `<span class="dot"></span>` : ""}
+            <span style="color:var(--muted)">${notesShown ? "hide conditions" : "conditions"}</span>
+          </button>
+          <button class="remove-btn" onclick="removeGame('${g.id}')">Remove</button>
+        </div>
+        ${notesShown ? `
+        <div class="notes-grid">
+          <input type="text" placeholder="Weather (e.g. 20mph wind, rain)" value="${g.weather || ""}"
+            oninput="updateNote('${g.id}','weather', this.value)" />
+          <input type="text" placeholder="Injury notes (e.g. Home QB questionable)" value="${g.injuries || ""}"
+            oninput="updateNote('${g.id}','injuries', this.value)" />
+        </div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  function renderSummary() {
+    const el = document.getElementById("summary");
+    const legCount = games.filter((g) => g.pick).length;
+    const pickedProbs = games.filter((g) => g.pick && g.spread != null).map((g) => {
+      const raw = g.pick === "home" ? g.spread : -g.spread;
+      const score = keyNumbersCrossed(raw, teasedLine(raw, teaserPoints));
+      return LEG_WIN_ESTIMATE[score];
+    });
+    const combined = pickedProbs.length ? pickedProbs.reduce((a, b) => a * b, 1) : null;
+    const flagged = games.filter((g) => g.pick && (g.weather || g.injuries));
+
+    let html = `
+      <div class="panel">
+        <div class="panel-row">
+          <div>
+            <div class="summary-title oswald">${legCount} ${legCount === 1 ? "leg" : "legs"} selected
+              ${legCount !== 4 ? `<span class="over-flag">(${legCount < 4 ? `need ${4 - legCount} more` : `${legCount - 4} over`})</span>` : ""}
+            </div>
+            <div class="hint" style="margin-top:2px;">${teaserPoints}-point teaser · Week ${currentWeekId}</div>
+          </div>
+          <div class="hint" style="text-align:right;">Picks save automatically</div>
+        </div>`;
+    if (combined != null) {
+      html += `
+        <div class="yard-divider"></div>
+        <div class="panel-row">
+          <span class="oswald" style="color:var(--gold); font-size:14px;">Estimated hit rate: ${Math.round(combined * 100)}%</span>
+          <span class="hint">rough historical estimate, not a guarantee</span>
+        </div>`;
+    }
+    if (flagged.length > 0) {
+      html += `
+        <div class="yard-divider"></div>
+        <p class="error" style="margin:0;">${flagged.length} of your picks ${flagged.length === 1 ? "has" : "have"} weather or injury notes (${flagged.map((g) => g.away + " @ " + g.home).join(", ")}) — worth a second look before you lock in.</p>`;
+    }
+    html += `</div>`;
+    el.innerHTML = html;
+  }
+
+  init();
+</script>
+</body>
+</html>
